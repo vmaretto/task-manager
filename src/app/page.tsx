@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import CanvasView from './CanvasView';
 import { Task, Project, getTasks, getProjects, addTask, updateTask, updateTaskOrder, deleteTask, addProject, updateProject, updateProjectOrder, deleteProject, getBackendMode, getSyncStatus, syncPendingChanges } from '../lib/supabase';
@@ -745,6 +745,24 @@ function TodayPriorityControl({
   );
 }
 
+// Casella di testo che si allunga fino a mostrare tutto il contenuto.
+function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    // Conserva lo scroll della finestra mentre si ricalcola l'altezza.
+    const scroller = element.closest('.overflow-y-auto');
+    const scrollTop = scroller?.scrollTop ?? 0;
+    element.style.height = 'auto';
+    element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+    if (scroller) scroller.scrollTop = scrollTop;
+  }, [props.value]);
+
+  return <textarea ref={ref} {...props} />;
+}
+
 function EditTaskModal({ 
   isOpen, 
   onClose, 
@@ -829,7 +847,7 @@ function EditTaskModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" onClick={onClose}>
       <div 
-        className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-slate-600 bg-slate-800 p-6 shadow-2xl"
+        className="max-h-[calc(100vh-2rem)] w-full max-w-md sm:max-w-2xl overflow-y-auto rounded-2xl border-2 border-slate-600 bg-slate-800 p-6 shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <h3 className="text-xl font-bold mb-4 text-white">✏️ Modifica Task</h3>
@@ -837,22 +855,27 @@ function EditTaskModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm text-slate-300 mb-1 font-medium">Task</label>
-            <input
-              type="text"
+            <AutoTextarea
               value={text}
-              onChange={(e) => setText(e.target.value)}
-              className="w-full bg-slate-700 border-2 border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-              autoFocus
+              onChange={(e) => setText(e.target.value.replace(/[\r\n]+/g, ' '))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              rows={1}
+              className="w-full resize-none overflow-hidden bg-slate-700 border-2 border-slate-600 rounded-lg px-3 py-2 text-white leading-relaxed focus:outline-none focus:border-blue-500"
             />
           </div>
           
           <div>
             <label className="block text-sm text-slate-300 mb-1 font-medium">📝 Note</label>
-            <textarea
+            <AutoTextarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="w-full bg-slate-700 border-2 border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 resize-none"
+              className="w-full resize-none overflow-hidden bg-slate-700 border-2 border-slate-600 rounded-lg px-3 py-2 text-white leading-relaxed focus:outline-none focus:border-blue-500"
             />
           </div>
           
