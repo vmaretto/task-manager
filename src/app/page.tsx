@@ -1982,6 +1982,23 @@ export default function Home() {
     return () => window.clearInterval(interval);
   }, []);
 
+  // Link diretto a un task (?task=<id>): apre la finestra di modifica a dati caricati.
+  useEffect(() => {
+    if (loading) return;
+    const url = new URL(window.location.href);
+    const taskId = url.searchParams.get('task');
+    if (!taskId) return;
+
+    const timer = window.setTimeout(() => {
+      const task = tasks.find(item => item.id === taskId);
+      if (task) setEditingTask(task);
+      url.searchParams.delete('task');
+      window.history.replaceState({}, '', url);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loading, tasks]);
+
   const refreshSyncStatus = () => {
     const syncStatus = getSyncStatus();
     setPendingSyncCount(syncStatus.pendingCount);
